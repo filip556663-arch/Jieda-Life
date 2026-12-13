@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Jieda Life</title>
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #20242b;
+  color: white;
+  font-family: Arial;
+  overflow: hidden;
+  touch-action: none;
+}
+#hud {
+  height: 55px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  background: #171a20;
+  font-weight: bold;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - 165px);
+}
+#controls {
+  height: 110px;
+  background: #171a20;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+button {
+  padding: 15px;
+  border: 0;
+  border-radius: 14px;
+  background: #444e5c;
+  color: white;
+  font-weight: bold;
+  font-size: 16px;
+}
+#gas {
+  width: 30%;
+  accent-color: #20df66;
+}
+</style>
+</head>
+<body>
+
+<div id="hud">
+<span>JIEDA LIFE 🛵</span>
+<span>💰 <b id="money">0</b> грн</span>
+<span>⭐ <b id="score">0</b></span>
+</div>
+
+<canvas id="game"></canvas>
+
+<div id="controls">
+<button id="brake">ГАЛЬМО</button>
+<input id="gas" type="range" min="0" max="100" value="0">
+<button id="stunt">СТАНТ</button>
+</div>
+
+<script>const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+function resize(){
+canvas.width=innerWidth;
+canvas.height=innerHeight-165;
+}
+resize();
+window.onresize=resize;
+
+let speed=0;
+let gas=0;
+let brake=false;
+let score=0;
+let money=0;
+let angle=0;
+let road=0;
+let stunt=false;
+
+document.getElementById("gas").oninput=e=>{
+gas=Number(e.target.value)/100;
+};
+
+function hold(id,down,up){
+let b=document.getElementById(id);
+b.addEventListener("pointerdown",e=>{
+e.preventDefault();
+down();
+});
+["pointerup","pointercancel","pointerleave"].forEach(ev=>{
+b.addEventListener(ev,up);
+});
+}
+
+hold("brake",()=>brake=true,()=>brake=false);
+hold("stunt",()=>stunt=true,()=>stunt=false);
+
+function drawRoad(w,h){
+ctx.fillStyle="#76b958";
+ctx.fillRect(0,0,w,h);
+
+ctx.fillStyle="#44484b";
+ctx.beginPath();
+ctx.moveTo(w*.12,h);
+ctx.lineTo(w*.37,0);
+ctx.lineTo(w*.63,0);
+ctx.lineTo(w*.88,h);
+ctx.fill();
+
+ctx.strokeStyle="white";
+ctx.lineWidth=5;
+ctx.setLineDash([35,30]);
+ctx.lineDashOffset=-road;
+ctx.beginPath();
+ctx.moveTo(w/2,h);
+ctx.lineTo(w/2,0);
+ctx.stroke();
+ctx.setLineDash([]);
+}
+
+function drawScooter(w,h){
+ctx.save();
+ctx.translate(w/2,h*.70);
+ctx.rotate(-angle);
+
+ctx.fillStyle="#111";
+ctx.beginPath();
+ctx.ellipse(-48,15,15,27,0,0,Math.PI*2);
+ctx.ellipse(48,15,15,27,0,0,Math.PI*2);
+ctx.fill();
+
+ctx.strokeStyle="#ddd";
+ctx.lineWidth=5;
+ctx.beginPath();
+ctx.moveTo(-48,15);
+ctx.lineTo(-28,-8);
+ctx.lineTo(28,-8);
+ctx.lineTo(48,15);
+ctx.stroke();
+
+ctx.fillStyle="#ed202b";
+ctx.fillRect(-31,-22,62,15);
+
+ctx.fillStyle="#222";
+ctx.fillRect(-20,-34,40,13);
+
+ctx.fillStyle="#e9b18a";
+ctx.beginPath();
+ctx.arc(0,-62,12,0,Math.PI*2);
+ctx.fill();
+
+ctx.fillStyle="#111";
+ctx.fillRect(-9,-51,18,29);
+
+ctx.restore();
+}let last=performance.now();
+
+function frame(now){
+let dt=Math.min((now-last)/16.67,3);
+last=now;
+
+if(gas>0){
+speed=Math.min(100,speed+gas*.12*dt);
+}else{
+speed=Math.max(0,speed-.04*dt);
+}
+
+if(brake){
+speed=Math.max(0,speed-1.2*dt);
+}
+
+if(speed>30&&gas>.65){
+angle=Math.min(.8,angle+.008*dt);
+}else{
+angle=Math.max(0,angle-.012*dt);
+}
+
+if(stunt&&speed>20){
+angle=Math.min(1.1,angle+.025*dt);
+}
+
+road+=speed*.5*dt;
+
+if(speed>35&&angle>.4){
+score+=Math.floor(speed/100*dt);
+}
+
+let w=canvas.width;
+let h=canvas.height;
+
+ctx.clearRect(0,0,w,h);
+drawRoad(w,h);
+drawScooter(w,h);
+
+ctx.fillStyle="white";
+ctx.font="bold 18px Arial";
+ctx.fillText(
+"Швидкість: "+Math.round(speed)+" км/год",
+15,30
+);
+
+document.getElementById("score").textContent=score;
+document.getElementById("money").textContent=money;
+
+requestAnimationFrame(frame);
+}
+
+setInterval(()=>{
+if(score>=10){
+let earned=Math.floor(score/10);
+money+=earned;
+score%=10;
+}
+},1000);
+
+requestAnimationFrame(frame);
+
+</script>
+</body>
+</html>
